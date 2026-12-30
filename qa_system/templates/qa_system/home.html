@@ -1,0 +1,556 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiasaAI | Political AI Assistant</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --background: #080b09;
+            --surface: #151b17;
+            --green: #20c878;
+            --green-dark: #11965a;
+            --white: #ffffff;
+            --text: #f3f7f4;
+            --muted: #a2ada5;
+            --border: #303b33;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* NAVIGATION */
+
+        .topbar {
+            width: 100%;
+            height: 76px;
+            padding: 0 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #0c100d;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--white);
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            background: var(--green);
+            color: #06130b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .brand-name {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+        }
+
+        .brand-name span {
+            color: var(--green);
+        }
+
+        .admin-link {
+            text-decoration: none;
+            color: var(--green);
+            border: 1px solid #315b40;
+            padding: 10px 19px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .admin-link:hover {
+            background: #153322;
+        }
+
+        /* MAIN CONTENT */
+
+        .main {
+            width: 100%;
+            min-height: calc(100vh - 76px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 115px 20px 35px;
+        }
+
+        .welcome {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .welcome-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: var(--green);
+        }
+
+        .welcome h1 {
+            font-size: clamp(30px, 4vw, 45px);
+            font-weight: 600;
+            letter-spacing: -1.8px;
+            color: var(--white);
+        }
+
+        .welcome h1 span {
+            color: var(--green);
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 15px;
+            line-height: 1.8;
+        }
+
+        /* QUESTION BOX */
+
+        .composer {
+            width: 100%;
+            max-width: 950px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 21px 22px 15px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+            transition: 0.2s;
+        }
+
+        .composer:focus-within {
+            border-color: var(--green-dark);
+            box-shadow: 0 8px 35px rgba(32, 200, 120, 0.08);
+        }
+
+        .composer textarea {
+            width: 100%;
+            min-height: 80px;
+            max-height: 180px;
+            border: none;
+            outline: none;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--white);
+            background: transparent;
+        }
+
+        .composer textarea::placeholder {
+            color: #a2ada5;
+        }
+
+        .composer-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .composer-note {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .ask-button {
+            background: var(--green);
+            color: #06130b;
+            border: none;
+            border-radius: 12px;
+            padding: 13px 22px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+
+        .ask-button:hover {
+            background: #42e092;
+            transform: translateY(-1px);
+        }
+
+        /* SUGGESTED QUESTIONS */
+
+        .suggestions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 30px;
+            max-width: 950px;
+        }
+
+        .suggestion {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: #d2ddd5;
+            border-radius: 25px;
+            padding: 12px 17px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+
+        .suggestion:hover {
+            border-color: var(--green);
+            color: var(--green);
+            background: #13251a;
+        }
+
+        /* IMAGE UPLOAD */
+
+        .image-section {
+            margin-top: 27px;
+            text-align: center;
+        }
+
+        .image-upload {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            border: none;
+            background: transparent;
+            color: #c0cbc2;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .image-upload:hover {
+            color: var(--green);
+        }
+
+        .image-section input[type="file"] {
+            display: none;
+        }
+
+        .image-filename {
+            font-size: 12px;
+            color: var(--green);
+            margin-top: 9px;
+        }
+
+        /* ANSWER */
+
+        .answer-area {
+            width: 100%;
+            max-width: 950px;
+            margin-top: 35px;
+        }
+
+        .answer-card {
+            border: 1px solid #28573c;
+            border-radius: 18px;
+            padding: 25px;
+            background: var(--surface);
+        }
+
+        .answer-heading {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        .answer-text {
+            color: #f0f5f1;
+            font-size: 15px;
+            line-height: 1.9;
+            overflow-wrap: anywhere;
+        }
+
+        .error-card {
+            background: #251514;
+            border: 1px solid #713d37;
+            color: #ffb4a9;
+            padding: 20px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            color: #a2ada5;
+            font-size: 11px;
+            padding: 35px 15px 20px;
+            margin-top: auto;
+            line-height: 1.8;
+        }
+
+        footer strong {
+            color: var(--green);
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 0 18px;
+                height: 68px;
+            }
+
+            .brand-name {
+                font-size: 19px;
+            }
+
+            .main {
+                padding-top: 85px;
+            }
+
+            .welcome {
+                margin-bottom: 35px;
+            }
+
+            .composer {
+                padding: 17px;
+                border-radius: 17px;
+            }
+
+            .composer-bottom {
+                align-items: flex-end;
+                gap: 10px;
+            }
+
+            .composer-note {
+                max-width: 140px;
+                line-height: 1.5;
+            }
+
+            .ask-button {
+                padding: 12px 15px;
+            }
+
+            .suggestions {
+                gap: 8px;
+            }
+
+            .suggestion {
+                font-size: 11px;
+            }
+
+            .answer-card {
+                padding: 19px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="topbar">
+
+        <a href="/" class="brand">
+            <div class="brand-icon">S</div>
+            <span class="brand-name">Siasa<span>AI</span></span>
+        </a>
+
+        <a href="/admin/" class="admin-link">Admin ↗</a>
+
+    </header>
+
+
+    <!-- MAIN INTERFACE -->
+    <main class="main">
+
+        <!-- WELCOME MESSAGE -->
+        <section class="welcome">
+
+            <div class="welcome-icon">🗳️</div>
+
+            <h1>Hello, welcome to <span>SiasaAI.</span></h1>
+
+            <p>
+                Your AI-powered Political Question Answering Assistant.
+                <br>
+                Ask questions. Explore knowledge. Understand politics.
+            </p>
+
+        </section>
+
+
+        <!-- QUESTION FORM -->
+        <form method="POST" class="composer">
+
+            {% csrf_token %}
+
+            <input type="hidden" name="action" value="ask_text">
+
+            <textarea
+                name="question"
+                id="question"
+                placeholder="Ask SiasaAI anything about politics..."
+                required></textarea>
+
+            <div class="composer-bottom">
+
+                <span class="composer-note">
+                    Your political knowledge assistant
+                </span>
+
+                <button type="submit" class="ask-button">
+                    Ask SiasaAI ↗
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- SUGGESTED QUESTIONS -->
+        <section class="suggestions">
+
+            <button type="button" class="suggestion"
+                onclick="setQuestion('Who was the first president of Tanzania?')">
+                First president of Tanzania
+            </button>
+
+            <button type="button" class="suggestion"
+                onclick="setQuestion('What is democracy?')">
+                What is democracy?
+            </button>
+
+            <button type="button" class="suggestion"
+                onclick="setQuestion('What are the responsibilities of a president?')">
+                Responsibilities of a president
+            </button>
+
+        </section>
+
+
+        <!-- IMAGE UPLOAD -->
+        <section class="image-section">
+
+            <form method="POST" enctype="multipart/form-data" id="imageForm">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="ask_image">
+
+                <label for="leader_image" class="image-upload">
+                    <span>＋</span>
+                    Upload a reference photograph
+                </label>
+
+                <input
+                    type="file"
+                    name="leader_image"
+                    id="leader_image"
+                    accept="image/*"
+                    onchange="submitImage()">
+
+                <div class="image-filename" id="imageFilename"></div>
+
+            </form>
+
+        </section>
+
+
+        <!-- ANSWER: ONLY DISPLAY AFTER A RESULT OR ERROR EXISTS -->
+        {% if result or error %}
+
+        <section class="answer-area">
+
+            {% if result %}
+
+                <div class="answer-card">
+
+                    <div class="answer-heading">
+                        <span>🗳️</span>
+                        SiasaAI's response
+                    </div>
+
+                    <div class="answer-text">
+                        {{ result|linebreaksbr }}
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            {% if error %}
+
+                <div class="error-card">
+                    {{ error }}
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- FOOTER -->
+        <footer>
+            <strong>SiasaAI</strong> | Political Question Answering System
+            <br>
+            Powered by Python, Django and Artificial Intelligence
+            <br>
+            © 2026 SiasaAI. Educational project.
+        </footer>
+
+    </main>
+
+
+    <script>
+
+        function setQuestion(question) {
+            document.getElementById("question").value = question;
+            document.getElementById("question").focus();
+        }
+
+        function submitImage() {
+            const input = document.getElementById("leader_image");
+
+            if (input.files.length > 0) {
+                document.getElementById("imageFilename").textContent =
+                    "Selected: " + input.files[0].name;
+
+                document.getElementById("imageForm").submit();
+            }
+        }
+
+    </script>
+
+</body>
+</html>

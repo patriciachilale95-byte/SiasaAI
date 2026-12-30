@@ -101,3 +101,52 @@ result is rendered.
 
 If Groq cannot be reached or is not configured, the page displays an error
 instead of a fabricated answer.
+
+## Deploy on Railway
+
+The project is configured for Railway's Railpack builder. Railpack reads
+`requirements.txt` and `.python-version` and detects the Django app from
+`manage.py`.
+
+1. Push the release branch to GitHub and create a Railway project from that
+   repository.
+2. Add a Railway PostgreSQL service. In the web service's Variables, set
+   `DATABASE_URL` to a reference to the database service, for example
+   `${{Postgres.DATABASE_URL}}` (replace `Postgres` with the service's name).
+3. Add these variables to the web service:
+   - `DJANGO_DEBUG=false`
+   - `DJANGO_SECRET_KEY` set to a newly generated secret
+   - `GROQ_API_KEY` set to the Groq key; do not commit it
+   - `GROQ_MODEL=openai/gpt-oss-120b` (optional; this is the current default)
+
+   Generate a Django secret locally with:
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_urlsafe(50))"
+   ```
+
+   Enter the generated value directly in Railway's Variables UI. Do not put
+   production secrets in the repository or upload `.env`. Railway provides
+   `RAILWAY_PUBLIC_DOMAIN` after a public domain is generated; the app uses it
+   for allowed hosts and CSRF trusted origins. For a custom domain, also set
+   `DJANGO_ALLOWED_HOSTS` to its hostname and
+   `DJANGO_CSRF_TRUSTED_ORIGINS` to its full HTTPS origin.
+4. In the web service's deployment settings, configure:
+   - Build command: `python manage.py collectstatic --noinput`
+   - Pre-deploy command: `python manage.py migrate --noinput`
+   - Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+   - Healthcheck path: `/health/`
+5. Generate a public domain in Railway's Networking settings and deploy. The
+   local SQLite database is only a development fallback; Railway requires the
+   PostgreSQL `DATABASE_URL` and fails fast if it is missing.
+
+The Railway database starts empty after migrations; local SQLite records are
+not copied automatically. Create any required admin account or records in the
+Railway database after deployment.
+
+To create an administrator account after deployment, open a shell for the web
+service and run `python manage.py createsuperuser`.
+
+The reference-photo UI has been removed. The legacy backend handler remains;
+uploaded media stored on Railway's local filesystem is not persistent across
+deployments unless a volume or external storage is configured.

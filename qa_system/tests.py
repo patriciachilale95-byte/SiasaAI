@@ -89,6 +89,17 @@ class GroqClientTests(TestCase):
 
 
 class AnswerRenderingTests(TestCase):
+    @override_settings(
+        DEBUG=False,
+        ALLOWED_HOSTS=["testserver"],
+        SECURE_SSL_REDIRECT=True,
+    )
+    def test_healthcheck_returns_success(self):
+        response = self.client.get("/health/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"ok")
+
     def test_homepage_does_not_render_reference_photo_controls(self):
         response = self.client.get("/")
 

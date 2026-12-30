@@ -1,6 +1,9 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
+# Keep local database and workspace bytecode out of version control.
+/config/__pycache__/
+/qa_system/__pycache__/
 *$py.class
 
 # C extensions
@@ -59,10 +62,11 @@ cover/
 # Django stuff:
 *.log
 local_settings.py
-db.sqlite3
+/db.sqlite3
 db.sqlite3-journal
 db.sqlite3-wal
 db.sqlite3-shm
+staticfiles/
 
 # Flask stuff:
 instance/

@@ -2,13 +2,13 @@
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.cache import never_cache
-from django.core.files.base import ContentFile
-from django.conf import settings
-from pathlib import Path
+import bleach
 import hashlib
+import markdown
 
 from .models import KnowledgeItem
-from .neural_model import predict_answer
+from .groq_client import GroqClientError, generate_answer
+from .question_guardrails import OUT_OF_SCOPE_MESSAGE, match_allowed_question
 
 
 def get_file_hash(file_object):
@@ -16,14 +16,32 @@ def get_file_hash(file_object):
     return hashlib.sha256(file_object).hexdigest()
 
 
+def render_answer_markdown(answer):
+    rendered = markdown.markdown(
+        answer,
+        extensions=["fenced_code", "sane_lists", "tables"],
+    )
+    return bleach.clean(
+        rendered,
+        tags={
+            "a", "blockquote", "br", "code", "del", "em", "h1", "h2",
+            "h3", "h4", "h5", "h6", "hr", "li", "ol", "p", "pre",
+            "strong", "table", "tbody", "td", "th", "thead", "tr", "ul",
+        },
+        attributes={"a": ["href", "title"]},
+        protocols={"http", "https", "mailto"},
+        strip=True,
+    )
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def home(request):
 
     result = None
+    result_html = None
     error = None
     result_type = None
-    similarity = None
 
     # PROCESS QUESTION OR IMAGE
     if request.method == "POST":
@@ -39,18 +57,15 @@ def home(request):
                 error = "Please enter a question."
 
             else:
-                prediction = predict_answer(user_question)
-
-                if prediction.get("success"):
-                    result = prediction["answer"]
-                    similarity = prediction.get("similarity")
-                    result_type = "text"
-
+                allowed_question = match_allowed_question(user_question)
+                if allowed_question is None:
+                    error = OUT_OF_SCOPE_MESSAGE
                 else:
-                    error = prediction.get(
-                        "message",
-                        "Sorry, I could not recognize your question."
-                    )
+                    try:
+                        result = generate_answer(allowed_question)
+                        result_type = "text"
+                    except GroqClientError as exc:
+                        error = str(exc)
 
         # IMAGE QUESTION
         elif request.POST.get("action") == "ask_image":
@@ -103,7 +118,6 @@ def home(request):
             "result": result,
             "error": error,
             "result_type": result_type,
-            "similarity": similarity,
         }
 
         # REDIRECT TO THE SAME PAGE
@@ -119,16 +133,18 @@ def home(request):
         result = response.get("result")
         error = response.get("error")
         result_type = response.get("result_type")
-        similarity = response.get("similarity")
 
     # DISPLAY THE HOMEPAGE
+    if result:
+        result_html = render_answer_markdown(result)
+
     return render(
         request,
         "qa_system/home.html",
         {
             "result": result,
+            "result_html": result_html,
             "error": error,
             "result_type": result_type,
-            "similarity": similarity,
         }
     )

@@ -230,39 +230,6 @@
             background: #13251a;
         }
 
-        /* IMAGE UPLOAD */
-
-        .image-section {
-            margin-top: 27px;
-            text-align: center;
-        }
-
-        .image-upload {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            border: none;
-            background: transparent;
-            color: #c0cbc2;
-            font-family: inherit;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .image-upload:hover {
-            color: var(--green);
-        }
-
-        .image-section input[type="file"] {
-            display: none;
-        }
-
-        .image-filename {
-            font-size: 12px;
-            color: var(--green);
-            margin-top: 9px;
-        }
-
         /* ANSWER */
 
         .answer-area {
@@ -293,6 +260,64 @@
             font-size: 15px;
             line-height: 1.9;
             overflow-wrap: anywhere;
+        }
+
+        .answer-text h1,
+        .answer-text h2,
+        .answer-text h3 {
+            margin: 1.25em 0 0.5em;
+            line-height: 1.35;
+        }
+
+        .answer-text p,
+        .answer-text ul,
+        .answer-text ol,
+        .answer-text blockquote,
+        .answer-text pre,
+        .answer-text table {
+            margin: 0.8em 0;
+        }
+
+        .answer-text ul,
+        .answer-text ol {
+            padding-left: 1.5em;
+        }
+
+        .answer-text blockquote {
+            border-left: 3px solid var(--green);
+            padding-left: 14px;
+            color: var(--muted);
+        }
+
+        .answer-text pre,
+        .answer-text code {
+            background: #0c100d;
+            border-radius: 6px;
+        }
+
+        .answer-text pre {
+            padding: 14px;
+            overflow-x: auto;
+        }
+
+        .answer-text pre code {
+            background: transparent;
+        }
+
+        .answer-text table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .answer-text th,
+        .answer-text td {
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .answer-text a {
+            color: var(--green);
         }
 
         .error-card {
@@ -418,13 +443,13 @@
             <textarea
                 name="question"
                 id="question"
-                placeholder="Ask SiasaAI anything about politics..."
+                placeholder="Ask about one of SiasaAI's five supported topics..."
                 required></textarea>
 
             <div class="composer-bottom">
 
                 <span class="composer-note">
-                    Your political knowledge assistant
+                    Answers are limited to five political topics
                 </span>
 
                 <button type="submit" class="ask-button">
@@ -445,42 +470,24 @@
             </button>
 
             <button type="button" class="suggestion"
-                onclick="setQuestion('What is democracy?')">
-                What is democracy?
+                onclick="setQuestion('What is the role of the National Assembly?')">
+                Role of the National Assembly
             </button>
 
             <button type="button" class="suggestion"
-                onclick="setQuestion('What are the responsibilities of a president?')">
-                Responsibilities of a president
+                onclick="setQuestion('What is the difference between a president and a prime minister?')">
+                President vs prime minister
             </button>
 
-        </section>
+            <button type="button" class="suggestion"
+                onclick="setQuestion('What year did Tanzania gain independence?')">
+                Tanzania independence year
+            </button>
 
-
-        <!-- IMAGE UPLOAD -->
-        <section class="image-section">
-
-            <form method="POST" enctype="multipart/form-data" id="imageForm">
-
-                {% csrf_token %}
-
-                <input type="hidden" name="action" value="ask_image">
-
-                <label for="leader_image" class="image-upload">
-                    <span>＋</span>
-                    Upload a reference photograph
-                </label>
-
-                <input
-                    type="file"
-                    name="leader_image"
-                    id="leader_image"
-                    accept="image/*"
-                    onchange="submitImage()">
-
-                <div class="image-filename" id="imageFilename"></div>
-
-            </form>
+            <button type="button" class="suggestion"
+                onclick="setQuestion('Who is the prime minister of Tanzania?')">
+                Tanzania's prime minister
+            </button>
 
         </section>
 
@@ -500,7 +507,7 @@
                     </div>
 
                     <div class="answer-text">
-                        {{ result|linebreaksbr }}
+                        {{ result_html|safe }}
                     </div>
 
                 </div>
@@ -537,17 +544,6 @@
         function setQuestion(question) {
             document.getElementById("question").value = question;
             document.getElementById("question").focus();
-        }
-
-        function submitImage() {
-            const input = document.getElementById("leader_image");
-
-            if (input.files.length > 0) {
-                document.getElementById("imageFilename").textContent =
-                    "Selected: " + input.files[0].name;
-
-                document.getElementById("imageForm").submit();
-            }
         }
 
     </script>

@@ -89,6 +89,13 @@ class GroqClientTests(TestCase):
 
 
 class AnswerRenderingTests(TestCase):
+    def test_homepage_does_not_render_reference_photo_controls(self):
+        response = self.client.get("/")
+
+        self.assertNotContains(response, 'id="imageForm"')
+        self.assertNotContains(response, 'id="leader_image"')
+        self.assertNotContains(response, "Upload a reference photograph")
+
     def test_renders_markdown_and_removes_unsafe_html(self):
         rendered = render_answer_markdown(
             "## Result\n\n**Important**\n\n"

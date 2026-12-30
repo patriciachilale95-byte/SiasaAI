@@ -230,39 +230,6 @@
             background: #13251a;
         }
 
-        /* IMAGE UPLOAD */
-
-        .image-section {
-            margin-top: 27px;
-            text-align: center;
-        }
-
-        .image-upload {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            border: none;
-            background: transparent;
-            color: #c0cbc2;
-            font-family: inherit;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .image-upload:hover {
-            color: var(--green);
-        }
-
-        .image-section input[type="file"] {
-            display: none;
-        }
-
-        .image-filename {
-            font-size: 12px;
-            color: var(--green);
-            margin-top: 9px;
-        }
-
         /* ANSWER */
 
         .answer-area {
@@ -525,34 +492,6 @@
         </section>
 
 
-        <!-- IMAGE UPLOAD -->
-        <section class="image-section">
-
-            <form method="POST" enctype="multipart/form-data" id="imageForm">
-
-                {% csrf_token %}
-
-                <input type="hidden" name="action" value="ask_image">
-
-                <label for="leader_image" class="image-upload">
-                    <span>＋</span>
-                    Upload a reference photograph
-                </label>
-
-                <input
-                    type="file"
-                    name="leader_image"
-                    id="leader_image"
-                    accept="image/*"
-                    onchange="submitImage()">
-
-                <div class="image-filename" id="imageFilename"></div>
-
-            </form>
-
-        </section>
-
-
         <!-- ANSWER: ONLY DISPLAY AFTER A RESULT OR ERROR EXISTS -->
         {% if result or error %}
 
@@ -605,17 +544,6 @@
         function setQuestion(question) {
             document.getElementById("question").value = question;
             document.getElementById("question").focus();
-        }
-
-        function submitImage() {
-            const input = document.getElementById("leader_image");
-
-            if (input.files.length > 0) {
-                document.getElementById("imageFilename").textContent =
-                    "Selected: " + input.files[0].name;
-
-                document.getElementById("imageForm").submit();
-            }
         }
 
     </script>

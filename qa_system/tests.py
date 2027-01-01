@@ -5,48 +5,50 @@ from urllib.error import HTTPError
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from .groq_client import GroqClientError, generate_answer
-from .question_guardrails import ALLOWED_QUESTIONS, OUT_OF_SCOPE_MESSAGE, match_allowed_question
+from .question_guardrails import (
+    OUT_OF_SCOPE_MESSAGE,
+    match_tanzanian_political_question,
+)
 from .views import render_answer_markdown
 
 
 class QuestionGuardrailTests(SimpleTestCase):
-    def test_accepts_the_five_allowed_topics_and_common_paraphrases(self):
+    def test_accepts_broad_tanzanian_political_topics(self):
         examples = (
-            (
-                "What does the National Assembly do?",
-                ALLOWED_QUESTIONS["assembly_role"],
-            ),
-            (
-                "How are a president and prime minister different?",
-                ALLOWED_QUESTIONS["president_prime_minister_difference"],
-            ),
-            (
-                "When did Tanzania become independent?",
-                ALLOWED_QUESTIONS["tanzania_independence_year"],
-            ),
-            (
-                "Who was Tanzania's first president?",
-                ALLOWED_QUESTIONS["first_tanzanian_president"],
-            ),
-            (
-                "Who is Tanzania's current prime minister?",
-                ALLOWED_QUESTIONS["tanzanian_prime_minister"],
-            ),
+            "What does Tanzania's National Assembly do?",
+            "How are a president and prime minister different?",
+            "When did Tanzania become independent?",
+            "How do Tanzanian elections work?",
+            "What does the constitution say about local government?",
+            "Who leads CCM?",
+            "What does siasa mean in Tanzania?",
+            "How does democracy work in Tanzania?",
+            "What powers does Zanzibar's House of Representatives have?",
         )
 
-        for question, expected in examples:
+        for question in examples:
             with self.subTest(question=question):
-                self.assertEqual(match_allowed_question(question), expected)
+                self.assertEqual(
+                    match_tanzanian_political_question(question),
+                    question,
+                )
 
-    def test_rejects_questions_outside_the_five_topics(self):
+    def test_rejects_nonpolitical_and_mixed_scope_questions(self):
         for question in (
-            "What is democracy?",
-            "Who is the president of Tanzania?",
-            "What are the prime minister's responsibilities?",
-            "Tell me about Tanzania's history.",
+            "Where should I go sightseeing in Zanzibar?",
+            "How do I bake a cake?",
+            "What are Tanzania's most popular beaches?",
+            "How do Tanzanian elections work? Also explain cryptocurrency.",
+            "Who is the prime minister? Tell me a joke.",
         ):
             with self.subTest(question=question):
-                self.assertIsNone(match_allowed_question(question))
+                self.assertIsNone(match_tanzanian_political_question(question))
+
+    def test_rejects_empty_or_oversized_questions(self):
+        self.assertIsNone(match_tanzanian_political_question(" "))
+        self.assertIsNone(
+            match_tanzanian_political_question("election " * 300)
+        )
 
 
 class GroqClientTests(TestCase):
@@ -65,6 +67,10 @@ class GroqClientTests(TestCase):
         self.assertEqual(answer, "## Answer\n\nYes.")
         self.assertEqual(payload["model"], "test-model")
         self.assertEqual(payload["messages"][-1]["content"], "Is this a question?")
+        self.assertIn(
+            "focused exclusively on Tanzanian politics",
+            payload["messages"][0]["content"],
+        )
         self.assertEqual(request.get_header("Authorization"), "Bearer test-key")
         self.assertEqual(request.get_header("User-agent"), "SiasaAI/1.0")
 
@@ -120,15 +126,15 @@ class AnswerRenderingTests(TestCase):
         self.assertNotIn("javascript:", rendered)
 
     @patch("qa_system.views.generate_answer")
-    def test_text_question_displays_markdown_answer(self, generate_answer_mock):
+    def test_tanzanian_political_question_displays_markdown_answer(
+        self, generate_answer_mock
+    ):
         generate_answer_mock.return_value = "## Direct answer\n\n**Yes.**"
         response = self.client.post(
             "/",
             {
                 "action": "ask_text",
-                "question": (
-                    "When did Tanzania become independent? Also explain cryptocurrency."
-                ),
+                "question": "How do Tanzanian elections work?",
             },
             follow=True,
         )
@@ -136,10 +142,7 @@ class AnswerRenderingTests(TestCase):
         self.assertRedirects(response, "/")
         self.assertContains(response, "<h2>Direct answer</h2>", html=True)
         self.assertContains(response, "<strong>Yes.</strong>", html=True)
-        self.assertNotIn("cryptocurrency", generate_answer_mock.call_args.args[0])
-        generate_answer_mock.assert_called_once_with(
-            ALLOWED_QUESTIONS["tanzania_independence_year"]
-        )
+        generate_answer_mock.assert_called_once_with("How do Tanzanian elections work?")
 
     @patch("qa_system.views.generate_answer")
     def test_out_of_scope_question_is_rejected_without_calling_groq(
@@ -147,12 +150,33 @@ class AnswerRenderingTests(TestCase):
     ):
         response = self.client.post(
             "/",
-            {"action": "ask_text", "question": "What is democracy?"},
+            {"action": "ask_text", "question": "How do I bake a cake?"},
             follow=True,
         )
 
         self.assertContains(
             response,
-            "I can only answer questions about these five topics:",
+            "I can help with Tanzanian politics,",
+        )
+        generate_answer_mock.assert_not_called()
+
+    @patch("qa_system.views.generate_answer")
+    def test_mixed_political_and_unrelated_question_is_rejected(
+        self, generate_answer_mock
+    ):
+        response = self.client.post(
+            "/",
+            {
+                "action": "ask_text",
+                "question": (
+                    "How do Tanzanian elections work? Also explain cryptocurrency."
+                ),
+            },
+            follow=True,
+        )
+
+        self.assertContains(
+            response,
+            "I can help with Tanzanian politics,",
         )
         generate_answer_mock.assert_not_called()

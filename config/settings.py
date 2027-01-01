@@ -19,42 +19,46 @@ from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env.local")
 load_dotenv(BASE_DIR / ".env")
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
-IS_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT"))
-DEBUG_DEFAULT = "false" if IS_RAILWAY else "true"
+IS_VERCEL = os.getenv("VERCEL") == "1"
+DEBUG_DEFAULT = "false" if IS_VERCEL else "true"
 DEBUG = os.getenv("DJANGO_DEBUG", DEBUG_DEFAULT).strip().lower() in {
     "1", "true", "yes", "on",
 }
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or os.getenv("SECRET_KEY")
 if not SECRET_KEY:
-    if IS_RAILWAY or not DEBUG:
+    if IS_VERCEL or not DEBUG:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY before deployment.")
     SECRET_KEY = "django-insecure-local-development-only"
 
-RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 ALLOWED_HOSTS.extend(
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
     if host.strip()
 )
-if RAILWAY_PUBLIC_DOMAIN:
-    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
-if IS_RAILWAY:
-    ALLOWED_HOSTS.append("healthcheck.railway.app")
+
+VERCEL_HOSTS = (
+    os.getenv("VERCEL_URL", "").strip(),
+    os.getenv("VERCEL_BRANCH_URL", "").strip(),
+    os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip(),
+)
+ALLOWED_HOSTS.extend(host for host in VERCEL_HOSTS if host)
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
-if RAILWAY_PUBLIC_DOMAIN:
-    CSRF_TRUSTED_ORIGINS.append("https://" + RAILWAY_PUBLIC_DOMAIN)
+CSRF_TRUSTED_ORIGINS.extend(
+    "https://" + host for host in VERCEL_HOSTS if host
+)
 
 
 # Application definition
@@ -113,8 +117,10 @@ if DATABASE_URL:
             conn_health_checks=True,
         )
     }
-elif IS_RAILWAY:
-    raise ImproperlyConfigured("Set DATABASE_URL to the Railway PostgreSQL service.")
+elif IS_VERCEL or not DEBUG:
+    raise ImproperlyConfigured(
+        "Set DATABASE_URL to a persistent PostgreSQL database before deployment."
+    )
 else:
     DATABASES = {
         "default": {

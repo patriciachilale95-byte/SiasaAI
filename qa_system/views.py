@@ -8,7 +8,10 @@ import markdown
 
 from .models import KnowledgeItem
 from .groq_client import GroqClientError, generate_answer
-from .question_guardrails import OUT_OF_SCOPE_MESSAGE, match_allowed_question
+from .question_guardrails import (
+    OUT_OF_SCOPE_MESSAGE,
+    match_tanzanian_political_question,
+)
 
 
 def get_file_hash(file_object):
@@ -57,12 +60,12 @@ def home(request):
                 error = "Please enter a question."
 
             else:
-                allowed_question = match_allowed_question(user_question)
-                if allowed_question is None:
+                scoped_question = match_tanzanian_political_question(user_question)
+                if scoped_question is None:
                     error = OUT_OF_SCOPE_MESSAGE
                 else:
                     try:
-                        result = generate_answer(allowed_question)
+                        result = generate_answer(scoped_question)
                         result_type = "text"
                     except GroqClientError as exc:
                         error = str(exc)

@@ -173,12 +173,17 @@ npx vercel --prod
 
 Vercel automatically collects Django static files when `STATIC_ROOT` is
 configured. Open the Vercel deployment URL and confirm the page loads, static
-styling appears, and one of the five allowed questions receives an answer.
-Confirm `/health/` returns `ok`. The database starts with schema only; local
-SQLite records are not copied automatically.
+styling appears, and a Tanzanian politics question receives an answer. Confirm
+`/health/` returns `ok`. The database starts with schema only; local SQLite
+records are not copied automatically.
 
 To create an admin user, pull Production environment variables as above and
 run `.\.venv\Scripts\python.exe manage.py createsuperuser`.
 
 The reference-photo UI is removed. Legacy uploaded-media handling is not
 available in the UI and local serverless filesystem writes are not persistent.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for the
+full text and [changelog.md](changelog.md) for project changes.
